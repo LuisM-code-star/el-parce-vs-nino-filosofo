@@ -1,77 +1,111 @@
+/* Estilos generales del fondo y cuerpo */
 body {
-    background-color: #2c3e50;
+    background-color: #1a1a1a; /* Un tono más oscuro para que resalte la mesa */
     color: white;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     display: flex;
+    flex-direction: column; /* Alineación vertical para el título y el juego */
     justify-content: center;
     align-items: center;
     height: 100vh;
     margin: 0;
+    overflow: hidden;
 }
 
+/* Contenedor principal del Canvas */
 #game-container {
     position: relative;
-    border: 5px solid white;
-    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    border: 8px solid #333;
+    box-shadow: 0 0 30px rgba(0,0,0,0.7);
+    border-radius: 10px;
+    background-color: #2c3e50; /* Color de fondo tras la mesa */
 }
 
+/* El Canvas de dibujo */
 #pongCanvas {
-    background-color: #27ae60; /* Verde de mesa */
     display: block;
+    background-color: #243447; /* Simula el ambiente de la habitación */
 }
 
+/* Interfaz de usuario (Marcador y Botones) */
 #ui {
     position: absolute;
-    top: 10px;
-    left: 10px;
-    background-color: rgba(0, 0, 0, 0.7);
-    padding: 15px;
-    border-radius: 10px;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%); /* Centrado exacto arriba */
+    background-color: rgba(0, 0, 0, 0.85);
+    padding: 20px;
+    border-radius: 15px;
     text-align: center;
-    width: 300px;
+    width: 450px;
+    border: 2px solid #f1c40f;
+    z-index: 10;
 }
 
-h1 { font-size: 1.5rem; margin-top: 0; }
+h1 { 
+    font-size: 1.2rem; 
+    margin: 0 0 10px 0; 
+    color: #f1c40f; 
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
 
+/* Marcador estilo retro */
 #scoreboard {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin: 15px 0;
+    gap: 20px;
+    background: #000;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 15px;
 }
 
-.player-score {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+#score1, #score2 {
+    font-size: 3rem;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    color: #2ecc71; /* Verde neón para los puntos */
 }
 
-.player-score img {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    border: 2px solid white;
-    object-fit: cover;
-}
-
-.player-score span {
-    font-size: 2.5rem;
+.score-name {
+    font-size: 0.9rem;
+    color: #ecf0f1;
     font-weight: bold;
 }
 
-.vs { font-size: 1.2rem; margin: 0 15px; color: #f1c40f; }
+/* Estado del partido (Efectos y avisos) */
+#status {
+    margin: 10px 0;
+    font-weight: bold;
+    color: #e74c3c;
+    height: 24px; /* Evita que el layout salte cuando aparece texto */
+    font-style: italic;
+}
 
+/* Botón de acción */
 #startBtn {
     background-color: #e74c3c;
     color: white;
     border: none;
-    padding: 10px 20px;
-    font-size: 1.1rem;
+    padding: 12px 25px;
+    font-size: 1rem;
+    font-weight: bold;
     cursor: pointer;
-    border-radius: 5px;
-    transition: background-color 0.3s;
+    border-radius: 30px;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
 }
 
-#startBtn:hover { background-color: #c0392b; }
+#startBtn:hover {
+    background-color: #c0392b;
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(231, 76, 60, 0.5);
+}
 
-#matchStatus { margin-top: 10px; font-weight: bold; }
+/* Responsive básico */
+canvas {
+    max-width: 100%;
+    height: auto;
+}

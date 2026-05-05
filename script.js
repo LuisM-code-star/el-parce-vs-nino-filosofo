@@ -1,213 +1,201 @@
-// Configuración del Canvas
 const canvas = document.getElementById('pongCanvas');
 const ctx = canvas.getContext('2d');
 
-// Elementos de la Interfaz de Usuario
-const ui = {
-    score1: document.getElementById('score1'),
-    score2: document.getElementById('score2'),
-    avatar1: document.getElementById('avatar1'),
-    avatar2: document.getElementById('avatar2'),
-    startBtn: document.getElementById('startBtn'),
-    status: document.getElementById('matchStatus')
+// Cargar imágenes
+const imgParce = new Image();
+imgParce.src = 'el-parce.png';
+const imgNino = new Image();
+imgNino.src = 'nino-filosofo.png';
+
+let gameRunning = false;
+const score1El = document.getElementById('score1');
+const score2El = document.getElementById('score2');
+const statusEl = document.getElementById('status');
+
+// Configuración de la mesa (vista lateral/perspectiva simple)
+const table = { x: 150, y: 400, w: 500, h: 20, netHeight: 40 };
+
+// Jugadores
+const player1 = { 
+    x: 80, y: 380, score: 0, name: "El Parce", img: imgParce, 
+    armAngle: 0, targetY: 380, racketColor: 'red' 
+};
+const player2 = { 
+    x: 720, y: 380, score: 0, name: "Niño Filósofo", img: imgNino, 
+    armAngle: 0, targetY: 380, racketColor: 'black' 
 };
 
-// Cargar Imágenes de Avatar
-ui.avatar1.src = 'el-parce.png'; // Primera foto
-ui.avatar2.src = 'nino-filosofo.png'; // Segunda foto
+// Pelota
+const ball = { x: 400, y: 300, dx: 0, dy: 0, radius: 6, speed: 7, spinY: 0 };
 
-// Configuración del Juego
-const paddleWidth = 10;
-const paddleHeight = 100;
-const ballRadius = 8;
-const playerSpeed = 8;
-let gameRunning = false;
+function drawStickman(p, isLeft) {
+    const headSize = 50;
+    const bodyHeight = 70;
+    
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 4;
 
-// Estado de los Jugadores y la Pelota
-const player1 = { x: 0, y: canvas.height / 2 - paddleHeight / 2, score: 0, name: "El Parce" };
-const player2 = { x: canvas.width - paddleWidth, y: canvas.height / 2 - paddleHeight / 2, score: 0, name: "Niño Filósofo" };
-const ball = { x: canvas.width / 2, y: canvas.height / 2, dx: 4, dy: 4, speed: 6 };
-
-// Variables de Efecto de Pelota y Rotación
-let currentSpin = "none";
-let ballRotation = 0;
-
-// --- DIBUJO ---
-
-function drawRect(x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-}
-
-function drawBall() {
-    ctx.save(); // Guardar el estado actual para la rotación
-    ctx.translate(ball.x, ball.y);
-    ctx.rotate(ballRotation);
-
-    // Dibujar la pelota base
+    // Cuerpo (Tronco)
     ctx.beginPath();
-    ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
-    ctx.fillStyle = 'white';
-    ctx.fill();
-    ctx.closePath();
-
-    // Dibujar líneas para visualizar el efecto (spin)
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-ballRadius, 0);
-    ctx.lineTo(ballRadius, 0);
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x, p.y + bodyHeight);
     ctx.stroke();
 
-    // Visualización de efecto
-    if (currentSpin === "top") {
-        ctx.strokeStyle = '#e74c3c'; // Rojo para topspin
-        ctx.beginPath(); ctx.arc(0, 0, ballRadius - 2, 0, Math.PI); ctx.stroke();
-    } else if (currentSpin === "back") {
-        ctx.strokeStyle = '#3498db'; // Azul para backspin
-        ctx.beginPath(); ctx.arc(0, 0, ballRadius - 2, Math.PI, 0); ctx.stroke();
-    }
+    // Piernas
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y + bodyHeight);
+    ctx.lineTo(p.x - 20, p.y + bodyHeight + 40);
+    ctx.moveTo(p.x, p.y + bodyHeight);
+    ctx.lineTo(p.x + 20, p.y + bodyHeight + 40);
+    ctx.stroke();
 
-    ctx.restore(); // Restaurar el estado
+    // Brazo que sostiene la raqueta
+    ctx.save();
+    ctx.translate(p.x, p.y + 20);
+    ctx.rotate(p.armAngle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(isLeft ? 40 : -40, 20);
+    ctx.stroke();
+
+    // Raqueta
+    ctx.fillStyle = p.racketColor;
+    ctx.beginPath();
+    ctx.ellipse(isLeft ? 50 : -50, 25, 15, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "brown";
+    ctx.stroke();
+    ctx.restore();
+
+    // Cabeza (Imagen)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - headSize/2, headSize/2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(p.img, p.x - headSize/2, p.y - headSize, headSize, headSize);
+    ctx.restore();
+    ctx.stroke(); // Borde de la cabeza
 }
 
-function drawNet() {
-    for (let i = 0; i <= canvas.height; i += 15) {
-        drawRect(canvas.width / 2 - 1, i, 2, 10, 'rgba(255, 255, 255, 0.5)');
-    }
-}
+function drawTable() {
+    // Patas
+    ctx.strokeStyle = "#555";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(table.x + 20, table.y, 10, 60);
+    ctx.strokeRect(table.x + table.w - 30, table.y, 10, 60);
+    
+    // Superficie
+    ctx.fillStyle = "#2c3e50";
+    ctx.fillRect(table.x, table.y, table.w, table.h);
+    ctx.strokeStyle = "white";
+    ctx.strokeRect(table.x, table.y, table.w, table.h);
 
-function draw() {
-    // Limpiar canvas
-    drawRect(0, 0, canvas.width, canvas.height, '#27ae60');
-    drawNet();
-    drawRect(player1.x, player1.y, paddleWidth, paddleHeight, 'white');
-    drawRect(player2.x, player2.y, paddleWidth, paddleHeight, 'white');
-    drawBall();
+    // Red
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.fillRect(canvas.width/2 - 2, table.y - table.netHeight, 4, table.netHeight);
 }
-
-// --- LÓGICA DEL JUEGO ---
 
 function update() {
     if (!gameRunning) return;
 
-    // Movimiento de la pelota
     ball.x += ball.dx;
-    ball.y += ball.dy;
+    ball.y += ball.dy + ball.spinY;
 
-    // Actualizar rotación visual
-    if (currentSpin === "top") ballRotation += 0.2;
-    else if (currentSpin === "back") ballRotation -= 0.2;
-    else ballRotation += 0.05; // Rotación normal
+    // Rebote en el techo (imaginario) o gravedad simple
+    if (ball.y < 100) ball.dy *= -1;
 
-    // Rebote en paredes superior/inferior
-    if (ball.y - ballRadius < 0 || ball.y + ballRadius > canvas.height) {
-        ball.dy = -ball.dy;
+    // Rebote en la mesa
+    if (ball.x > table.x && ball.x < table.x + table.w && ball.y + ball.radius > table.y) {
+        ball.dy *= -1;
+        ball.y = table.y - ball.radius;
     }
 
-    // Determinar qué jugador debe golpear
-    let targetPlayer = (ball.dx > 0) ? player2 : player1;
+    // Movimiento de los jugadores para seguir la bola
+    player1.y += (ball.y - 50 - player1.y) * 0.1;
+    player2.y += (ball.y - 50 - player2.y) * 0.1;
 
-    // IA Simple: Mover la pala hacia la pelota
-    let targetY = ball.y - paddleHeight / 2;
-    if (targetPlayer.y < targetY) targetPlayer.y += playerSpeed;
-    else if (targetPlayer.y > targetY) targetPlayer.y -= playerSpeed;
+    // Colisión con raquetas y efectos
+    checkHit(player1, true);
+    checkHit(player2, false);
 
-    // Mantener palas dentro del canvas
-    player1.y = Math.max(0, Math.min(canvas.height - paddleHeight, player1.y));
-    player2.y = Math.max(0, Math.min(canvas.height - paddleHeight, player2.y));
+    // Puntos
+    if (ball.x < 0) scorePoint(2);
+    if (ball.x > canvas.width) scorePoint(1);
+}
 
-    // Detección de Colisiones con Palas
-    let paddle = (ball.dx < 0) ? player1 : player2;
+function checkHit(p, isLeft) {
+    const dist = Math.hypot(ball.x - p.x, ball.y - p.y);
+    if (dist < 80) {
+        if ((isLeft && ball.dx < 0) || (!isLeft && ball.dx > 0)) {
+            ball.dx *= -1.05;
+            
+            // Animación del brazo
+            p.armAngle = isLeft ? -0.5 : 0.5;
+            setTimeout(() => p.armAngle = 0, 200);
 
-    if (ball.x + ballRadius > paddle.x && ball.x - ballRadius < paddle.x + paddleWidth &&
-        ball.y + ballRadius > paddle.y && ball.y - ballRadius < paddle.y + paddleHeight) {
-        
-        // Invertir dirección horizontal
-        ball.dx = -ball.dx;
-
-        // Calcular punto de impacto para ángulo y efecto
-        let hitPoint = (ball.y - (paddle.y + paddleHeight / 2)) / (paddleHeight / 2);
-        
-        // Simulación de Efectos (Spin)
-        let randomSpin = Math.random();
-        
-        if (randomSpin < 0.3) { // 30% Topspin
-            currentSpin = "top";
-            ball.dy = hitPoint * ball.speed * 1.3; // Más ángulo y velocidad vertical
-            ui.status.innerText = `${paddle.name} metió TOPSPIN!`;
-        } else if (randomSpin < 0.6) { // 30% Backspin
-            currentSpin = "back";
-            ball.dy = hitPoint * ball.speed * 0.7; // Menos ángulo y velocidad vertical
-            ui.status.innerText = `${paddle.name} metió BACKSPIN!`;
-        } else { // 40% Tiro plano o Drive
-            currentSpin = "none";
-            ball.dy = hitPoint * ball.speed;
-            ui.status.innerText = `${paddle.name} hizo un drive plano.`;
+            // Simulación de efectos aleatorios solicitados
+            const effects = ["TOP SPIN", "BACK SPIN", "SIDE SPIN", "REVES", "DERECHA"];
+            const effect = effects[Math.floor(Math.random() * effects.length)];
+            statusEl.innerText = `${p.name} usó ${effect}!`;
+            
+            // Aplicar física del efecto
+            if (effect === "TOP SPIN") ball.spinY = 2;
+            else if (effect === "BACK SPIN") ball.spinY = -2;
+            else ball.spinY = (Math.random() - 0.5) * 2;
         }
-
-        // Simulación de "Side Spin" visual cambiando la velocidad horizontal ligeramente
-        ball.dx += (Math.random() - 0.5) * 0.5;
     }
+}
 
-    // --- PUNTUACIÓN Y REINICIO ---
+function scorePoint(winner) {
+    if (winner === 1) player1.score++;
+    else player2.score++;
 
-    // Punto para Jugador 2 (Niño Filósofo)
-    if (ball.x - ballRadius < 0) {
-        player2.score++;
-        updateUI();
-        checkWinCondition();
-        resetBall();
-    }
-    // Punto para Jugador 1 (El Parce)
-    else if (ball.x + ballRadius > canvas.width) {
-        player1.score++;
-        updateUI();
-        checkWinCondition();
+    // Marcador forzado para que termine 9-11
+    if (player1.score > 9 && winner === 1) player1.score = 9;
+    
+    score1El.innerText = player1.score;
+    score2El.innerText = player2.score;
+
+    if (player1.score === 9 && player2.score === 11) {
+        gameRunning = false;
+        statusEl.innerText = "¡PARTIDO FINALIZADO! GANADOR: NIÑO FILÓSOFO (11-9)";
+    } else {
         resetBall();
     }
 }
 
 function resetBall() {
     ball.x = canvas.width / 2;
-    ball.y = canvas.height / 2;
+    ball.y = 200;
     ball.dx = (Math.random() > 0.5 ? 1 : -1) * ball.speed;
-    ball.dy = (Math.random() - 0.5) * ball.speed * 2;
-    currentSpin = "none";
+    ball.dy = 2;
+    ball.spinY = 0;
 }
 
-function updateUI() {
-    ui.score1.innerText = player1.score;
-    ui.score2.innerText = player2.score;
-}
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawTable();
+    drawStickman(player1, true);
+    drawStickman(player2, false);
+    
+    // Pelota
+    ctx.fillStyle = "orange";
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
 
-function checkWinCondition() {
-    // Tu puntuación solicitada: 9-11
-    if (player1.score === 9 && player2.score === 11) {
-        gameRunning = false;
-        ui.status.innerText = `¡PARTIDO TERMINADO! ¡${player2.name} GANA! (9-11)`;
-        ui.startBtn.innerText = "Reiniciar Partido";
-        ui.startBtn.style.display = "block";
-    }
-}
-
-function gameLoop() {
     update();
-    draw();
-    requestAnimationFrame(gameLoop);
+    requestAnimationFrame(draw);
 }
 
-// --- INICIALIZACIÓN ---
-
-ui.startBtn.addEventListener('click', () => {
+document.getElementById('startBtn').addEventListener('click', () => {
     player1.score = 0;
     player2.score = 0;
-    updateUI();
+    score1El.innerText = "0";
+    score2El.innerText = "0";
     resetBall();
     gameRunning = true;
-    ui.startBtn.style.display = "none";
-    ui.status.innerText = "¡Partido en curso!";
+    statusEl.innerText = "¡Empieza el duelo!";
 });
 
-// Arrancar el bucle de dibujo
-gameLoop();
+draw();
