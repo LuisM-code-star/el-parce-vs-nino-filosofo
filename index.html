@@ -1,13 +1,28 @@
-<div id="ui">
-    <h1>PING PONG VIRTUAL</h1>
-    <div id="scoreboard">
-        <span class="score-name">EL PARCE</span>
-        <span id="score1">0</span>
-        <span> - </span>
-        <span id="score2">0</span>
-        <span class="score-name">NIÑO FILÓSOFO</span>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PING PONG VIRTUAL</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="pongCanvas" width="800" height="500"></canvas>
+        <div id="ui">
+            <h1>PING PONG VIRTUAL</h1>
+            <div id="scoreboard">
+                <span class="score-name">EL PARCE</span>
+                <span id="score1">0</span>
+                <span> - </span>
+                <span id="score2">0</span>
+                <span class="score-name">NIÑO FILÓSOFO</span>
+            </div>
+            <div id="status">Esperando Saque Inicial...</div>
+            <br>
+            <button id="startBtn">SAQUE INICIAL</button>
+        </div>
     </div>
-    <div id="status"></div>
-    <br>
-    <button id="startBtn">SAQUE INICIAL</button>
-</div>
+    <script src="script.js"></script>
+</body>
+</html>

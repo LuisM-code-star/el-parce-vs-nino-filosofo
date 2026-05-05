@@ -1,98 +1,81 @@
 const canvas = document.getElementById('pongCanvas');
 const ctx = canvas.getContext('2d');
 
-// Cargar imágenes
-const imgParce = new Image();
-imgParce.src = 'el-parce.png';
-const imgNino = new Image();
-imgNino.src = 'nino-filosofo.png';
-
-let gameRunning = false;
 const score1El = document.getElementById('score1');
 const score2El = document.getElementById('score2');
 const statusEl = document.getElementById('status');
+const startBtn = document.getElementById('startBtn');
 
-// Configuración de la mesa (vista lateral/perspectiva simple)
-const table = { x: 150, y: 400, w: 500, h: 20, netHeight: 40 };
+// Imágenes
+const imgParce = new Image(); imgParce.src = 'el-parce.png';
+const imgNino = new Image(); imgNino.src = 'nino-filosofo.png';
 
-// Jugadores
-const player1 = { 
-    x: 80, y: 380, score: 0, name: "El Parce", img: imgParce, 
-    armAngle: 0, targetY: 380, racketColor: 'red' 
-};
-const player2 = { 
-    x: 720, y: 380, score: 0, name: "Niño Filósofo", img: imgNino, 
-    armAngle: 0, targetY: 380, racketColor: 'black' 
-};
+let gameRunning = false;
+let rallyCount = 0; // Contador de golpes por punto
 
-// Pelota
-const ball = { x: 400, y: 300, dx: 0, dy: 0, radius: 6, speed: 7, spinY: 0 };
+const table = { x: 150, y: 350, w: 500, h: 15, netHeight: 40 };
+
+// Jugadores en posición FIJA
+const player1 = { x: 100, y: 320, score: 0, name: "El Parce", img: imgParce, armAngle: 0, racketColor: 'red' };
+const player2 = { x: 700, y: 320, score: 0, name: "Niño Filósofo", img: imgNino, armAngle: 0, racketColor: 'black' };
+
+const ball = { x: 400, y: 200, dx: 0, dy: 0, radius: 7, speed: 8, spinY: 0 };
 
 function drawStickman(p, isLeft) {
-    const headSize = 50;
-    const bodyHeight = 70;
+    const headSize = 60;
+    const bodyHeight = 60;
     
     ctx.strokeStyle = "white";
     ctx.lineWidth = 4;
 
-    // Cuerpo (Tronco)
+    // Cuerpo quieto
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(p.x, p.y + bodyHeight);
     ctx.stroke();
 
-    // Piernas
+    // Piernas quietas
     ctx.beginPath();
     ctx.moveTo(p.x, p.y + bodyHeight);
-    ctx.lineTo(p.x - 20, p.y + bodyHeight + 40);
+    ctx.lineTo(p.x - 15, p.y + bodyHeight + 30);
     ctx.moveTo(p.x, p.y + bodyHeight);
-    ctx.lineTo(p.x + 20, p.y + bodyHeight + 40);
+    ctx.lineTo(p.x + 15, p.y + bodyHeight + 30);
     ctx.stroke();
 
-    // Brazo que sostiene la raqueta
+    // Movimiento del brazo (Esto es lo único que oscila al golpear)
     ctx.save();
-    ctx.translate(p.x, p.y + 20);
+    ctx.translate(p.x, p.y + 15);
     ctx.rotate(p.armAngle);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(isLeft ? 40 : -40, 20);
+    ctx.lineTo(isLeft ? 35 : -35, 15);
     ctx.stroke();
 
     // Raqueta
     ctx.fillStyle = p.racketColor;
     ctx.beginPath();
-    ctx.ellipse(isLeft ? 50 : -50, 25, 15, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(isLeft ? 45 : -45, 20, 10, 15, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "brown";
-    ctx.stroke();
     ctx.restore();
 
-    // Cabeza (Imagen)
+    // Cabeza
     ctx.save();
     ctx.beginPath();
     ctx.arc(p.x, p.y - headSize/2, headSize/2, 0, Math.PI * 2);
     ctx.clip();
-    ctx.drawImage(p.img, p.x - headSize/2, p.y - headSize, headSize, headSize);
+    if(p.img.complete) ctx.drawImage(p.img, p.x - headSize/2, p.y - headSize, headSize, headSize);
     ctx.restore();
-    ctx.stroke(); // Borde de la cabeza
+    ctx.stroke();
 }
 
 function drawTable() {
-    // Patas
-    ctx.strokeStyle = "#555";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(table.x + 20, table.y, 10, 60);
-    ctx.strokeRect(table.x + table.w - 30, table.y, 10, 60);
-    
-    // Superficie
-    ctx.fillStyle = "#2c3e50";
+    ctx.fillStyle = "#27ae60";
     ctx.fillRect(table.x, table.y, table.w, table.h);
     ctx.strokeStyle = "white";
     ctx.strokeRect(table.x, table.y, table.w, table.h);
-
     // Red
-    ctx.fillStyle = "rgba(255,255,255,0.5)";
-    ctx.fillRect(canvas.width/2 - 2, table.y - table.netHeight, 4, table.netHeight);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.fillRect(canvas.width/2 - 1, table.y - table.netHeight, 2, table.netHeight);
 }
 
 function update() {
@@ -101,64 +84,64 @@ function update() {
     ball.x += ball.dx;
     ball.y += ball.dy + ball.spinY;
 
-    // Rebote en el techo (imaginario) o gravedad simple
-    if (ball.y < 100) ball.dy *= -1;
+    // Rebote superior e inferior
+    if (ball.y < 50 || ball.y > canvas.height - 20) ball.dy *= -1;
 
-    // Rebote en la mesa
-    if (ball.x > table.x && ball.x < table.x + table.w && ball.y + ball.radius > table.y) {
+    // Rebote en mesa
+    if (ball.x > table.x && ball.x < table.x + table.w && ball.y + ball.radius > table.y && ball.y < table.y + table.h) {
         ball.dy *= -1;
         ball.y = table.y - ball.radius;
     }
 
-    // Movimiento de los jugadores para seguir la bola
-    player1.y += (ball.y - 50 - player1.y) * 0.1;
-    player2.y += (ball.y - 50 - player2.y) * 0.1;
+    // Lógica de colisión con raquetas
+    if (ball.dx < 0 && ball.x < player1.x + 60) checkHit(player1, true);
+    if (ball.dx > 0 && ball.x > player2.x - 60) checkHit(player2, false);
 
-    // Colisión con raquetas y efectos
-    checkHit(player1, true);
-    checkHit(player2, false);
-
-    // Puntos
+    // Fuera de límites
     if (ball.x < 0) scorePoint(2);
     if (ball.x > canvas.width) scorePoint(1);
 }
 
 function checkHit(p, isLeft) {
-    const dist = Math.hypot(ball.x - p.x, ball.y - p.y);
-    if (dist < 80) {
-        if ((isLeft && ball.dx < 0) || (!isLeft && ball.dx > 0)) {
-            ball.dx *= -1.05;
-            
-            // Animación del brazo
-            p.armAngle = isLeft ? -0.5 : 0.5;
-            setTimeout(() => p.armAngle = 0, 200);
+    // Si ya llegamos a 4 golpes, el jugador actual "falla" (la pelota pasa de largo)
+    if (rallyCount >= 4) return; 
 
-            // Simulación de efectos aleatorios solicitados
-            const effects = ["TOP SPIN", "BACK SPIN", "SIDE SPIN", "REVES", "DERECHA"];
-            const effect = effects[Math.floor(Math.random() * effects.length)];
-            statusEl.innerText = `${p.name} usó ${effect}!`;
-            
-            // Aplicar física del efecto
-            if (effect === "TOP SPIN") ball.spinY = 2;
-            else if (effect === "BACK SPIN") ball.spinY = -2;
-            else ball.spinY = (Math.random() - 0.5) * 2;
-        }
+    const distY = Math.abs(ball.y - (p.y + 30));
+    if (distY < 100) { // Margen amplio para que siempre le peguen
+        ball.dx *= -1;
+        rallyCount++;
+        
+        // Animación de brazo
+        p.armAngle = isLeft ? -1 : 1;
+        setTimeout(() => p.armAngle = 0, 150);
+
+        const effects = ["TOP SPIN", "BACK SPIN", "SIDE SPIN", "REVES"];
+        const effect = effects[Math.floor(Math.random() * effects.length)];
+        statusEl.innerText = `${p.name}: ¡${effect}! (Golpe ${rallyCount}/4)`;
+        
+        ball.spinY = (effect === "TOP SPIN") ? 1 : (effect === "BACK SPIN") ? -1 : 0;
     }
 }
 
 function scorePoint(winner) {
-    if (winner === 1) player1.score++;
-    else player2.score++;
+    // Control estricto del marcador final 9-11
+    if (winner === 1) {
+        if (player1.score < 9) player1.score++;
+        else player2.score++; // Si Parce ya tiene 9, el punto va para Niño
+    } else {
+        if (player2.score < 11) player2.score++;
+        else player1.score++; // Si Niño ya tiene 11, el punto va para Parce
+    }
 
-    // Marcador forzado para que termine 9-11
-    if (player1.score > 9 && winner === 1) player1.score = 9;
-    
     score1El.innerText = player1.score;
     score2El.innerText = player2.score;
+    rallyCount = 0;
 
     if (player1.score === 9 && player2.score === 11) {
         gameRunning = false;
-        statusEl.innerText = "¡PARTIDO FINALIZADO! GANADOR: NIÑO FILÓSOFO (11-9)";
+        statusEl.innerText = "¡FINAL! NIÑO FILÓSOFO GANA 11-9";
+        startBtn.style.display = "inline-block";
+        startBtn.innerText = "REPETIR PARTIDO";
     } else {
         resetBall();
     }
@@ -166,9 +149,9 @@ function scorePoint(winner) {
 
 function resetBall() {
     ball.x = canvas.width / 2;
-    ball.y = 200;
-    ball.dx = (Math.random() > 0.5 ? 1 : -1) * ball.speed;
-    ball.dy = 2;
+    ball.y = 150;
+    ball.dx = (Math.random() > 0.5 ? 9 : -9); // Más velocidad para agilizar
+    ball.dy = 4;
     ball.spinY = 0;
 }
 
@@ -178,24 +161,25 @@ function draw() {
     drawStickman(player1, true);
     drawStickman(player2, false);
     
-    // Pelota
-    ctx.fillStyle = "orange";
+    // Pelota naranja
+    ctx.fillStyle = "#ff6600";
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
     update();
     requestAnimationFrame(draw);
 }
 
-document.getElementById('startBtn').addEventListener('click', () => {
-    player1.score = 0;
-    player2.score = 0;
-    score1El.innerText = "0";
-    score2El.innerText = "0";
+startBtn.addEventListener('click', () => {
+    if (player1.score === 9) {
+        player1.score = 0; player2.score = 0;
+        score1El.innerText = "0"; score2El.innerText = "0";
+    }
     resetBall();
     gameRunning = true;
-    statusEl.innerText = "¡Empieza el duelo!";
+    startBtn.style.display = "none";
 });
 
 draw();
